@@ -2,11 +2,16 @@ require 'yaml'
 require 'selenium/webdriver'
 require 'capybara/cucumber'
 
-class Capybara::Selenium::Driver < Capybara::Driver::Base
+# Capybara 3.40 clears storage over CDP with origin '*' when a scenario ends, which
+# Chrome and Edge 158+ reject ("* is not a valid URL"). Each run gets a new cloud
+# browser, so leaving the page is enough.
+module BlankPageReset
   def reset!
     @browser&.navigate&.to('about:blank')
   end
 end
+Capybara::Selenium::Driver::ChromeDriver.prepend(BlankPageReset)
+Capybara::Selenium::Driver::EdgeDriver.prepend(BlankPageReset)
 
 TASK_ID = (ENV['TASK_ID'] || 0).to_i
 CONFIG_NAME = ENV['CONFIG_NAME'] || 'single'
